@@ -292,6 +292,54 @@ def shift_weights(
     return w
 
 
+def build_monthly_hrp_weights(
+    returns: pd.DataFrame,
+    rebalance_dates: list[pd.Timestamp],
+    min_history: int = 60,
+) -> pd.DataFrame:
+    """
+    매월 첫 영업일마다 슬리브 HRP 비중을 재추정하고, 그 비중을 다음 리밸런스까지 유지한다.
+    """
+    import optimizer
+
+    rebalance_dates = sorted(d for d in rebalance_dates if d in returns.index or d <= returns.index[-1])
+    if not rebalance_dates:
+        rebalance_dates = [returns.index[min_history]]
+
+    weight_rows: list[pd.Series] = []
+    weight_index: list[pd.Timestamp] = []
+
+    for rb_date in rebalance_dates:
+        hist_end = returns.index[returns.index <= rb_date]
+        if len(hist_end) < min_history:
+            continue
+        hist = returns.loc[:hist_end[-1]]
+        weights = optimizer.build_sleeve_hrp_weights(hist)
+        weight_rows.append(pd.Series(weights).reindex(returns.columns).fillna(0.0))
+        weight_index.append(hist_end[-1])
+
+    if not weight_rows:
+        fallback = optimizer.build_sleeve_hrp_weights(returns.iloc[min_history:])
+        base = pd.Series(fallback).reindex(returns.columns).fillna(0.0)
+        return pd.DataFrame(
+            np.tile(base.values, (len(returns), 1)),
+            index=returns.index,
+            columns=returns.columns,
+        )
+
+    rebalance_panel = pd.DataFrame(weight_rows, index=weight_index)
+    daily_weights = rebalance_panel.reindex(returns.index, method="ffill").fillna(0.0)
+    row_sums = daily_weights.sum(axis=1).replace(0, np.nan)
+    daily_weights = daily_weights.div(row_sums, axis=0).fillna(0.0)
+
+    print(
+        f"[monthly_hrp] 리밸런싱 {len(weight_index)}회 | "
+        f"첫 리밸런스: {weight_index[0].date()} | "
+        f"마지막: {weight_index[-1].date()}"
+    )
+    return daily_weights
+
+
 def get_rebalance_dates(
     start: str,
     end: str,

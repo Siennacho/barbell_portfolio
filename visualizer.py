@@ -406,12 +406,14 @@ def print_summary_table(stats_dict: dict[str, dict[str, float]]) -> None:
              "Equal Weight": {"annual_return": 0.15, ...}}
     """
     _LABELS = {
+        "total_return":      "총 수익률",
         "annual_return":     "연환산 수익률",
         "annual_volatility": "연환산 변동성",
         "sharpe_ratio":      "샤프 비율",
         "max_drawdown":      "최대 낙폭 (MDD)",
     }
     _FMT = {
+        "total_return":      lambda v: f"{v:+.2%}",
         "annual_return":     lambda v: f"{v:.2%}",
         "annual_volatility": lambda v: f"{v:.2%}",
         "sharpe_ratio":      lambda v: f"{v:.2f}",

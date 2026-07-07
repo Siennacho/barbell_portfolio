@@ -286,3 +286,82 @@ def get_portfolio_stats(
         f"MDD: {max_drawdown:.2%}"
     )
     return stats
+
+
+def build_sleeve_hrp_weights(
+    returns: pd.DataFrame,
+    tech_alloc: float = 0.5,
+) -> dict[str, float]:
+    """
+    Tech / Energy 슬리브 각각 HRP 최적화 후 50/50(기본)으로 합산한다.
+    """
+    tech_returns = returns[config.TECH_TICKERS].dropna(axis=1, how="all")
+    energy_returns = returns[config.ENERGY_TICKERS].dropna(axis=1, how="all")
+
+    tech_hrp = run_hrp(tech_returns)
+    energy_hrp = run_hrp(energy_returns)
+
+    combined: dict[str, float] = {}
+    for ticker, weight in tech_hrp.items():
+        combined[ticker] = weight * tech_alloc
+    for ticker, weight in energy_hrp.items():
+        combined[ticker] = combined.get(ticker, 0.0) + weight * (1.0 - tech_alloc)
+
+    total = sum(combined.values())
+    if total > 0:
+        combined = {k: v / total for k, v in combined.items()}
+
+    return apply_weight_cap(combined, config.MAX_WEIGHT)
+
+
+def get_portfolio_stats_from_returns(
+    port_returns: pd.Series,
+    risk_free_rate: float = _RISK_FREE_RATE,
+) -> dict[str, float]:
+    """
+    일별 포트폴리오 수익률 시계열에서 성과 지표를 계산한다.
+    백테스트 곡선과 동일한 기준으로 Sharpe / MDD / 총수익률을 산출한다.
+    """
+    port_returns = port_returns.dropna()
+    if port_returns.empty:
+        return {
+            "total_return": 0.0,
+            "annual_return": 0.0,
+            "annual_volatility": 0.0,
+            "sharpe_ratio": 0.0,
+            "max_drawdown": 0.0,
+        }
+
+    total_return = float((1 + port_returns).prod() - 1)
+    annual_return = port_returns.mean() * _TRADING_DAYS
+    annual_volatility = port_returns.std() * np.sqrt(_TRADING_DAYS)
+    sharpe_ratio = (
+        (annual_return - risk_free_rate) / annual_volatility
+        if annual_volatility > 0
+        else 0.0
+    )
+
+    cumulative = pd.concat(
+        [pd.Series([1.0], index=[port_returns.index[0]]), (1 + port_returns).cumprod()]
+    )
+    peak = cumulative.cummax()
+    drawdown = (cumulative - peak) / peak.replace(0, np.nan)
+    max_drawdown = float(drawdown.min())
+
+    stats = {
+        "total_return": round(total_return, 4),
+        "annual_return": round(annual_return, 4),
+        "annual_volatility": round(annual_volatility, 4),
+        "sharpe_ratio": round(sharpe_ratio, 4),
+        "max_drawdown": round(max_drawdown, 4),
+    }
+
+    print(
+        f"[portfolio_stats] "
+        f"Total: {total_return:.2%} | "
+        f"CAGR: {annual_return:.2%} | "
+        f"Vol: {annual_volatility:.2%} | "
+        f"Sharpe: {sharpe_ratio:.2f} | "
+        f"MDD: {max_drawdown:.2%}"
+    )
+    return stats
