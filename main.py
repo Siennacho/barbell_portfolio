@@ -97,7 +97,7 @@ def run_pipeline(start_date: str, end_date: str) -> None:
     _weight_bar(hrp_weights)
 
     # 비중 차트 저장 후 output/ 폴더로 이동
-    visualizer.plot_weights(hrp_weights, title="HRP 최적 비중")
+    visualizer.plot_weights(hrp_weights, title="HRP Optimal Weights")
     os.replace("barbell_portfolio.png", "output/hrp_weights.png")
     print("  → output/hrp_weights.png 저장 완료")
 

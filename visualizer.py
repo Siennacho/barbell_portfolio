@@ -88,7 +88,7 @@ def plot_cumulative_returns(
 
     ax.axhline(1.0, color="black", linewidth=0.8, linestyle=":")
     ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda y, _: f"{y:.1f}x"))
-    ax.set_title("누적 수익률", fontsize=12, fontweight="bold")
+    ax.set_title("Cumulative Returns", fontsize=12, fontweight="bold")
     ax.legend(fontsize=9)
     fig.tight_layout()
 
@@ -133,7 +133,7 @@ def plot_weight_over_time(
 
     ax.yaxis.set_major_formatter(mticker.PercentFormatter(xmax=1))
     ax.set_ylim(0, 1)
-    ax.set_title("자산별 비중 변화", fontsize=12, fontweight="bold")
+    ax.set_title("Weight Over Time", fontsize=12, fontweight="bold")
     ax.legend(loc="upper left", fontsize=8, ncol=2, framealpha=0.6)
     fig.tight_layout()
 
@@ -175,13 +175,13 @@ def plot_rolling_volatility(
                 color=color, linewidth=1.2, alpha=0.8, label=ticker)
 
     ax.axhline(vol_threshold, color=_CAP_COLOR, linewidth=1.4,
-               linestyle="--", label=f"임계치 {vol_threshold:.0%}")
+               linestyle="--", label=f"Threshold {vol_threshold:.0%}")
     ax.fill_between(rolling_vol.index, vol_threshold,
                     rolling_vol[available].max(axis=1).clip(lower=vol_threshold),
-                    alpha=0.12, color=_CAP_COLOR, label="트리거 구간")
+                    alpha=0.12, color=_CAP_COLOR, label="Trigger Zone")
 
     ax.yaxis.set_major_formatter(mticker.PercentFormatter(xmax=1))
-    ax.set_title("Tech 섹터 롤링 연환산 변동성", fontsize=12, fontweight="bold")
+    ax.set_title("Tech Sector Rolling Volatility", fontsize=12, fontweight="bold")
     ax.legend(fontsize=9, ncol=3)
     fig.tight_layout()
 
@@ -224,14 +224,14 @@ def plot_performance_summary(
     ax_cum.plot(cum.index, cum.values, color=_TECH_COLOR, linewidth=1.8)
     ax_cum.axhline(1.0, color="black", linewidth=0.7, linestyle=":")
     ax_cum.yaxis.set_major_formatter(mticker.FuncFormatter(lambda y, _: f"{y:.1f}x"))
-    ax_cum.set_title("누적 수익률", fontsize=11, fontweight="bold")
+    ax_cum.set_title("Cumulative Returns", fontsize=11, fontweight="bold")
 
     # ── (2) 드로다운 ─────────────────────────────────────────────────────────
     dd = _compute_drawdown(portfolio_returns)
     ax_dd.fill_between(dd.index, dd.values, 0, color=_DRAW_COLOR, alpha=0.7)
     ax_dd.plot(dd.index, dd.values, color="#555555", linewidth=0.8)
     ax_dd.yaxis.set_major_formatter(mticker.PercentFormatter(xmax=1))
-    ax_dd.set_title("드로다운", fontsize=11, fontweight="bold")
+    ax_dd.set_title("Drawdown", fontsize=11, fontweight="bold")
 
     # ── (3) 월별 수익률 히트맵 ───────────────────────────────────────────────
     monthly = portfolio_returns.resample("ME").apply(lambda r: (1 + r).prod() - 1)
@@ -245,7 +245,7 @@ def plot_performance_summary(
     sns.heatmap(pivot, ax=ax_heat, cmap="RdYlGn", center=0,
                 fmt=".1%", annot=True, annot_kws={"size": 7},
                 linewidths=0.4, cbar=False)
-    ax_heat.set_title("월별 수익률", fontsize=11, fontweight="bold")
+    ax_heat.set_title("Monthly Returns", fontsize=11, fontweight="bold")
     ax_heat.set_ylabel("")
 
     # ── (4) 비중 변화 (area) ─────────────────────────────────────────────────
@@ -259,10 +259,10 @@ def plot_performance_summary(
                     labels=ordered, colors=list(tp) + list(ep), alpha=0.85)
     ax_wt.yaxis.set_major_formatter(mticker.PercentFormatter(xmax=1))
     ax_wt.set_ylim(0, 1)
-    ax_wt.set_title("자산별 비중 변화", fontsize=11, fontweight="bold")
+    ax_wt.set_title("Weight Over Time", fontsize=11, fontweight="bold")
     ax_wt.legend(fontsize=7, ncol=2, loc="upper left", framealpha=0.6)
 
-    fig.suptitle("Barbell Portfolio — 성과 요약", fontsize=14,
+    fig.suptitle("Barbell Portfolio — Performance Summary", fontsize=14,
                  fontweight="bold", y=1.01)
 
     if save_path:
@@ -274,7 +274,7 @@ def plot_performance_summary(
 
 def plot_weights(
     weights: dict[str, float] | pd.Series,
-    title: str = "HRP 최적 비중",
+    title: str = "HRP Optimal Weights",
 ) -> None:
     """
     자산별 비중을 수평 막대 차트로 시각화한다.
@@ -302,7 +302,7 @@ def plot_weights(
     ax.axvline(config.MAX_WEIGHT, color=_CAP_COLOR, linestyle="--",
                linewidth=1.4, zorder=3)
     ax.text(config.MAX_WEIGHT + 0.002, ax.get_ylim()[0] - 0.6,
-            f"상한 {config.MAX_WEIGHT:.0%}",
+            f"Cap {config.MAX_WEIGHT:.0%}",
             color=_CAP_COLOR, fontsize=8, va="top")
 
     # 막대 끝 % 라벨
@@ -319,7 +319,7 @@ def plot_weights(
 
     ax.xaxis.set_major_formatter(mticker.PercentFormatter(xmax=1))
     ax.set_xlim(0, max(w.values) * 1.28)
-    ax.set_xlabel("비중", fontsize=10)
+    ax.set_xlabel("Weight", fontsize=10)
     ax.set_title(title, fontsize=13, fontweight="bold", pad=12)
     fig.tight_layout()
 
@@ -376,16 +376,16 @@ def plot_backtest(
                            alpha=0.5, linestyle=":")
         # 범례용 더미 라인
         ax_ret.axvline(trigger_dates[0], color=_CAP_COLOR, linewidth=0.9,
-                       linestyle=":", label="변동성 트리거")
+                       linestyle=":", label="Volatility Trigger")
 
     ax_ret.axhline(1.0, color="black", linewidth=0.8, linestyle=":")
     ax_ret.yaxis.set_major_formatter(
         mticker.FuncFormatter(lambda y, _: f"{y:.1f}x")
     )
-    ax_ret.set_title("전략별 누적 수익률 비교", fontsize=13,
+    ax_ret.set_title("Cumulative Returns by Strategy", fontsize=13,
                      fontweight="bold", pad=10)
     ax_ret.legend(fontsize=9)
-    ax_ret.set_ylabel("NAV (초기=1.0)")
+    ax_ret.set_ylabel("NAV (Initial = 1.0)")
 
     ax_dd.set_ylabel("Drawdown")
     plt.setp(ax_ret.get_xticklabels(), visible=False)
